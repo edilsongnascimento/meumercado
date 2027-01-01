@@ -188,7 +188,7 @@ function adicionarCategoria() {
 }
 
 
-    function nomesCategorias() {
+function nomesCategorias() {
 
         return [
             ...ordemCategorias,
@@ -202,7 +202,7 @@ function adicionarCategoria() {
     }
 
 
-    function categoriaPorNome(nome) {
+function categoriaPorNome(nome) {
 
         return Object.keys(categorias)
             .find(categoria =>
@@ -215,7 +215,7 @@ function adicionarCategoria() {
     }
 
 
-    function salvarCategoria() {
+function salvarCategoria() {
 
         const campoNome =
             document.getElementById(
@@ -336,7 +336,7 @@ function adicionarCategoria() {
     }
 
 
-    function editarCategoria(nome) {
+function editarCategoria(nome) {
 
         const campoNome =
             document.getElementById(
@@ -366,7 +366,7 @@ function adicionarCategoria() {
     }
 
 
-    function excluirCategoria(nome) {
+function excluirCategoria(nome) {
 
         if (
             nome === "Outros"
@@ -463,7 +463,7 @@ function adicionarCategoria() {
     }
 
 
-    function mostrarCategorias() {
+function mostrarCategorias() {
 
         const container =
             document.getElementById(
@@ -538,7 +538,7 @@ function adicionarCategoria() {
                 container.appendChild(linha);
             });
 
-    }
+}
 // =====================================================
 // CARREGAR DADOS
 // =====================================================
@@ -2968,7 +2968,7 @@ function mostrarTela(nomeTela) {
             (nomeTela === "produtos" && texto.includes("Produtos")) ||
             (nomeTela === "cadastro" && texto.includes("Novo")) ||
             (nomeTela === "compras" && texto.includes("Compras")) ||
-            (nomeTela === "categorias" && texto.includes("Categorias"));
+            (nomeTela === "categorias" && texto.includes("Seções"));
 
         botao.classList.toggle("active", ativa);
     });

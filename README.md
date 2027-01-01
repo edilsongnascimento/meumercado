@@ -18,9 +18,9 @@ O botão de câmera usa a API `BarcodeDetector` do navegador e requer permissão
 
 Os dados ficam no `localStorage` do navegador e não são enviados para o GitHub. Eles ficam vinculados ao navegador e ao domínio usados no aplicativo; limpar os dados do navegador pode removê-los.
 
-## Categorias
+## Seções
 
-A tela **Categorias** permite criar, editar, renomear, alterar o emoji e excluir categorias. Ao renomear ou excluir uma categoria usada por produtos, os produtos são migrados automaticamente para a nova categoria ou para **Outros**. A categoria **Outros** é protegida para manter o funcionamento dos cadastros e das importações.
+A tela **Seções** permite criar, editar, renomear, alterar o emoji e excluir categorias. Ao renomear ou excluir uma categoria usada por produtos, os produtos são migrados automaticamente para a nova categoria ou para **Outros**. A categoria **Outros** é protegida para manter o funcionamento dos cadastros e das importações.
 
 ## Importação de cupom público
 
