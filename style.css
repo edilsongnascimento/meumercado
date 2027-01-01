@@ -1463,6 +1463,7 @@ select {
         32px
         minmax(0, 1fr)
         auto
+        auto
         auto;
 
     gap: 8px;
@@ -1472,6 +1473,17 @@ select {
     padding: 10px 8px;
 
     border-bottom: 1px solid #e5e7eb;
+
+}
+
+
+.categoria-ordem {
+
+    color: #6b7280;
+
+    font-size: 12px;
+
+    white-space: nowrap;
 
 }
 
@@ -1521,6 +1533,30 @@ select {
     .categoria-form button {
 
         grid-column: 1 / -1;
+
+    }
+
+
+    .categoria-linha {
+
+        grid-template-columns:
+            32px
+            minmax(0, 1fr)
+            auto;
+
+    }
+
+
+    .categoria-linha .categoria-ordem {
+
+        grid-column: 2;
+
+    }
+
+
+    .categoria-linha button {
+
+        grid-row: 1;
 
     }
 

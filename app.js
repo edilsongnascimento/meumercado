@@ -598,6 +598,17 @@ function mostrarCategorias() {
                 titulo.textContent =
                     nome;
 
+                const ordem =
+                    document.createElement("span");
+
+                ordem.className =
+                    "categoria-ordem";
+
+                ordem.textContent =
+                    ordensCategorias[nome]
+                        ? `Ordem ${ordensCategorias[nome]}`
+                        : "Sem ordem";
+
                 const editar =
                     document.createElement("button");
 
@@ -634,6 +645,7 @@ function mostrarCategorias() {
 
         linha.appendChild(emoji);
         linha.appendChild(titulo);
+        linha.appendChild(ordem);
         linha.appendChild(editar);
         linha.appendChild(excluir);
             container.appendChild(linha);
