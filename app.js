@@ -119,6 +119,36 @@ function preencherCategorias() {
         return;
     }
 
+
+    function preencherOpcoesCategorias(campo, selecionada) {
+
+        if (!campo) {
+            return;
+        }
+
+        campo.replaceChildren();
+
+        nomesCategorias()
+            .forEach(nome => {
+                const opcao =
+                    document.createElement("option");
+
+                opcao.value =
+                    nome;
+
+                opcao.textContent =
+                    `${categorias[nome] || "📦"} ${nome}`;
+
+                campo.appendChild(opcao);
+            });
+
+        campo.value =
+            categorias[selecionada]
+                ? selecionada
+                : "Outros";
+
+    }
+
     const selecionada = campoCategoria.value || "Mercearia";
     campoCategoria.replaceChildren();
 
@@ -147,72 +177,36 @@ function preencherCategorias() {
 }
 
 
-function adicionarCategoria() {
+function nomesCategorias() {
 
-    const campoNome = document.getElementById("nomeNovaCategoria");
-    const nome = campoNome ? campoNome.value.trim() : "";
+    const excluidas =
+        Array.isArray(categoriasExcluidas)
+            ? categoriasExcluidas
+            : [];
 
-    if (!nome) {
-        mostrarMensagem("Digite o nome da categoria.");
-        if (campoNome) {
-            campoNome.focus();
-        }
-        return;
-    }
-
-    const existente = Object.keys(categorias)
-        .find(categoria => categoria.toLocaleLowerCase("pt-BR") === nome.toLocaleLowerCase("pt-BR"));
-
-    if (existente) {
-        mostrarMensagem("Essa categoria já existe.");
-        document.getElementById("categoriaProduto").value = existente;
-        return;
-    }
-
-    Object.defineProperty(categorias, nome, {
-        value: "📦",
-        enumerable: true,
-        configurable: true,
-        writable: true
-    });
-    preencherCategorias();
-    document.getElementById("categoriaProduto").value = nome;
-
-    if (campoNome) {
-        campoNome.value = "";
-    }
-
-    salvarDados();
-    mostrarMensagem("Categoria cadastrada.");
+    return [
+        ...ordemCategorias,
+        ...Object.keys(categorias)
+            .filter(nome => !ordemCategorias.includes(nome))
+    ].filter(nome =>
+        categorias[nome] &&
+        !excluidas.includes(nome)
+    );
 
 }
 
 
-function nomesCategorias() {
-
-        return [
-            ...ordemCategorias,
-            ...Object.keys(categorias)
-                .filter(nome => !ordemCategorias.includes(nome))
-        ].filter(nome =>
-            categorias[nome] &&
-            !categoriasExcluidas.includes(nome)
-        );
-
-    }
-
-
 function categoriaPorNome(nome) {
 
-        return Object.keys(categorias)
-            .find(categoria =>
-                categoria.toLocaleLowerCase("pt-BR") ===
-                String(nome || "")
-                    .trim()
-                    .toLocaleLowerCase("pt-BR")
-            );
+    return Object.keys(categorias)
+        .find(categoria =>
+            categoria.toLocaleLowerCase("pt-BR") ===
+            String(nome || "")
+                .trim()
+                .toLocaleLowerCase("pt-BR")
+        );
 
-    }
+}
 
 
 function salvarCategoria() {
@@ -465,22 +459,37 @@ function excluirCategoria(nome) {
 
 function mostrarCategorias() {
 
-        const container =
-            document.getElementById(
-                "listaCategorias"
-            );
+    const container =
+        document.getElementById(
+            "listaCategorias"
+        );
 
-        if (!container) {
-            return;
-        }
+    if (!container) {
+        return;
+    }
 
-        container.textContent =
-            "";
+    container.replaceChildren();
 
-        nomesCategorias()
-            .forEach(nome => {
-                const linha =
-                    document.createElement("div");
+    const nomes =
+        nomesCategorias();
+
+    if (nomes.length === 0) {
+        const vazio =
+            document.createElement("p");
+
+        vazio.className =
+            "lista-vazia";
+
+        vazio.textContent =
+            "Nenhuma seção cadastrada.";
+
+        container.appendChild(vazio);
+        return;
+    }
+
+    nomes.forEach(nome => {
+        const linha =
+            document.createElement("div");
 
                 linha.className =
                     "categoria-linha";
@@ -531,12 +540,12 @@ function mostrarCategorias() {
                     () => excluirCategoria(nome)
                 );
 
-                linha.appendChild(emoji);
-                linha.appendChild(titulo);
-                linha.appendChild(editar);
-                linha.appendChild(excluir);
-                container.appendChild(linha);
-            });
+        linha.appendChild(emoji);
+        linha.appendChild(titulo);
+        linha.appendChild(editar);
+        linha.appendChild(excluir);
+            container.appendChild(linha);
+    });
 
 }
 // =====================================================
@@ -658,6 +667,11 @@ function carregarDados() {
 
                 codigoBarras:
                     produto.codigoBarras || "",
+
+                codigoProduto:
+                    produto.codigoProduto ||
+                    produto.codigoFiscal ||
+                    "",
 
                 codigoFiscal:
                     produto.codigoFiscal || "",
@@ -959,7 +973,10 @@ function importarNFePublica(conteudo) {
         let produto =
             produtos.find(itemProduto =>
                 codigoFiscal &&
-                itemProduto.codigoFiscal === codigoFiscal
+                (
+                    itemProduto.codigoFiscal === codigoFiscal ||
+                    itemProduto.codigoProduto === codigoFiscal
+                )
             );
 
         if (!produto) {
@@ -983,6 +1000,14 @@ function importarNFePublica(conteudo) {
 
             if (
                 codigoFiscal &&
+                !produto.codigoProduto
+            ) {
+                produto.codigoProduto =
+                    codigoFiscal;
+            }
+
+            if (
+                codigoFiscal &&
                 !produto.codigoFiscal
             ) {
                 produto.codigoFiscal =
@@ -998,6 +1023,7 @@ function importarNFePublica(conteudo) {
                 nome,
                 categoria: "Outros",
                 codigoBarras: "",
+                codigoProduto: codigoFiscal,
                 codigoFiscal,
                 ultimoPreco: precoUnitario,
                 precoAtual: precoUnitario,
@@ -1018,6 +1044,7 @@ function importarNFePublica(conteudo) {
             produtoId: produto.id,
             nome,
             codigoBarras: "",
+            codigoProduto: codigoFiscal,
             codigoFiscal,
             mercado,
             data,
@@ -1147,6 +1174,12 @@ function importarNFe(conteudo) {
                 "cEAN"
             );
 
+        const codigoProduto =
+            textoXml(
+                produtoXml,
+                "cProd"
+            );
+
         const codigoValido =
             codigo &&
             codigo !== "SEM GTIN"
@@ -1211,6 +1244,14 @@ function importarNFe(conteudo) {
                 produto.codigoBarras =
                     codigoValido;
             }
+
+            if (
+                codigoProduto &&
+                !produto.codigoProduto
+            ) {
+                produto.codigoProduto =
+                    codigoProduto;
+            }
         } else {
             produto = {
                 id:
@@ -1221,6 +1262,8 @@ function importarNFe(conteudo) {
                 nome,
                 categoria: "Outros",
                 codigoBarras: codigoValido,
+                codigoProduto:
+                    codigoProduto || codigoValido,
                 ultimoPreco: precoUnitario,
                 precoAtual: precoUnitario,
                 comprado: false,
@@ -1240,6 +1283,8 @@ function importarNFe(conteudo) {
             produtoId: produto.id,
             nome,
             codigoBarras: codigoValido,
+            codigoProduto:
+                codigoProduto || codigoValido,
             mercado,
             data: dataEmissao,
             quantidade,
@@ -1612,10 +1657,12 @@ function mostrarProdutos() {
     let encontrados = produtos.filter(produto => {
         const nome = String(produto.nome || "").toLocaleLowerCase("pt-BR");
         const codigo = String(produto.codigoBarras || "").toLocaleLowerCase("pt-BR");
+        const codigoProduto = String(produto.codigoProduto || "").toLocaleLowerCase("pt-BR");
         const categoria = String(produto.categoria || "").toLocaleLowerCase("pt-BR");
         const corresponde =
             nome.includes(termo) ||
             codigo.includes(termo) ||
+            codigoProduto.includes(termo) ||
             categoria.includes(termo);
 
         return corresponde && (!modoLista || lista.includes(produto.id));
@@ -1733,6 +1780,9 @@ function criarProdutoElemento(produto, modoLista) {
             <small>${produto.codigoBarras
                 ? `🏷️ ${escapar(produto.codigoBarras)}`
                 : "Sem código de barras"}</small>
+            ${produto.codigoProduto
+                ? `<small>Código do produto: ${escapar(produto.codigoProduto)}</small>`
+                : ""}
             ${produto.codigoFiscal
                 ? `<small>Código interno do cupom: ${escapar(produto.codigoFiscal)}</small>`
                 : ""}
@@ -1753,7 +1803,7 @@ function criarProdutoElemento(produto, modoLista) {
         <button
             class="btn-editar"
             type="button"
-            title="Alterar preço">✏️
+            title="Editar produto">✏️
         </button>
 
         <div class="produto-acoes">
@@ -2023,6 +2073,11 @@ function salvarNovoProduto() {
             "codigoBarras"
         );
 
+    const campoCodigoProduto =
+        document.getElementById(
+            "codigoProduto"
+        );
+
 
     const campoUltimo =
         document.getElementById(
@@ -2047,6 +2102,11 @@ function salvarNovoProduto() {
 
     const codigo =
         campoCodigo.value.trim();
+
+    const codigoProduto =
+        campoCodigoProduto
+            ? campoCodigoProduto.value.trim()
+            : "";
 
 
     const ultimo =
@@ -2143,6 +2203,25 @@ function salvarNovoProduto() {
 
     }
 
+    if (
+        codigoProduto &&
+        produtos.some(
+            produto =>
+                String(
+                    produto.codigoProduto || ""
+                ).toLocaleLowerCase("pt-BR") ===
+                codigoProduto.toLocaleLowerCase("pt-BR")
+        )
+    ) {
+
+        mostrarMensagem(
+            "Esse código do produto já está cadastrado."
+        );
+
+        return;
+
+    }
+
 
     const novoProduto = {
 
@@ -2159,6 +2238,9 @@ function salvarNovoProduto() {
 
         codigoBarras:
             codigo,
+
+        codigoProduto:
+            codigoProduto,
 
         ultimoPreco:
             Number.isFinite(ultimo)
@@ -2219,6 +2301,11 @@ function limparFormulario() {
             "codigoBarras"
         );
 
+    const codigoProduto =
+        document.getElementById(
+            "codigoProduto"
+        );
+
 
     const ultimo =
         document.getElementById(
@@ -2248,6 +2335,12 @@ function limparFormulario() {
     if (codigo) {
 
         codigo.value = "";
+
+    }
+
+    if (codigoProduto) {
+
+        codigoProduto.value = "";
 
     }
 
@@ -2287,7 +2380,7 @@ function limparFormulario() {
 
 
 // =====================================================
-// ALTERAR PREÇO
+// EDITAR PRODUTO
 // =====================================================
 
 function editarPreco(id) {
@@ -2316,15 +2409,39 @@ function editarPreco(id) {
         );
 
 
-    const nome =
+    const campoNome =
         document.getElementById(
-            "nomeProdutoPreco"
+            "editarNomeProduto"
         );
 
-
-    const campo =
+    const campoCategoria =
         document.getElementById(
-            "novoPreco"
+            "editarCategoriaProduto"
+        );
+
+    const campoCodigo =
+        document.getElementById(
+            "editarCodigoBarras"
+        );
+
+    const campoCodigoProduto =
+        document.getElementById(
+            "editarCodigoProduto"
+        );
+
+    const campoUnidade =
+        document.getElementById(
+            "editarUnidadeProduto"
+        );
+
+    const campoUltimo =
+        document.getElementById(
+            "editarUltimoPreco"
+        );
+
+    const campoAtual =
+        document.getElementById(
+            "editarPrecoAtual"
         );
 
 
@@ -2335,21 +2452,39 @@ function editarPreco(id) {
     }
 
 
-    if (nome) {
+    preencherOpcoesCategorias(
+        campoCategoria,
+        produto.categoria
+    );
 
-        nome.textContent =
+    if (campoNome) {
+        campoNome.value =
             produto.nome;
-
     }
 
+    if (campoCodigo) {
+        campoCodigo.value =
+            produto.codigoBarras || "";
+    }
 
-    if (campo) {
+    if (campoCodigoProduto) {
+        campoCodigoProduto.value =
+            produto.codigoProduto || "";
+    }
 
-        campo.value =
-            Number(
-                produto.precoAtual || 0
-            ).toFixed(2);
+    if (campoUnidade) {
+        campoUnidade.value =
+            produto.unidade || "UN";
+    }
 
+    if (campoUltimo) {
+        campoUltimo.value =
+            Number(produto.ultimoPreco || 0).toFixed(2);
+    }
+
+    if (campoAtual) {
+        campoAtual.value =
+            Number(produto.precoAtual || 0).toFixed(2);
     }
 
 
@@ -2361,11 +2496,11 @@ function editarPreco(id) {
     setTimeout(
         () => {
 
-            if (campo) {
+            if (campoNome) {
 
-                campo.focus();
+                campoNome.focus();
 
-                campo.select();
+                campoNome.select();
 
             }
 
@@ -2377,10 +2512,10 @@ function editarPreco(id) {
 
 
 // =====================================================
-// SALVAR NOVO PREÇO
+// SALVAR PRODUTO EDITADO
 // =====================================================
 
-function salvarNovoPreco() {
+function salvarEdicaoProduto() {
 
     if (
         produtoEditandoId === null
@@ -2408,47 +2543,137 @@ function salvarNovoPreco() {
     }
 
 
-    const campo =
-        document.getElementById(
-            "novoPreco"
-        );
+    const campoNome =
+        document.getElementById("editarNomeProduto");
 
+    const campoCategoria =
+        document.getElementById("editarCategoriaProduto");
 
-    const valor =
+    const campoCodigo =
+        document.getElementById("editarCodigoBarras");
+
+    const campoCodigoProduto =
+        document.getElementById("editarCodigoProduto");
+
+    const campoUnidade =
+        document.getElementById("editarUnidadeProduto");
+
+    const campoUltimo =
+        document.getElementById("editarUltimoPreco");
+
+    const campoAtual =
+        document.getElementById("editarPrecoAtual");
+
+    const nome =
+        campoNome
+            ? campoNome.value.trim()
+            : "";
+
+    const codigo =
+        campoCodigo
+            ? campoCodigo.value.trim()
+            : "";
+
+    const codigoProduto =
+        campoCodigoProduto
+            ? campoCodigoProduto.value.trim()
+            : "";
+
+    const ultimo =
         Number(
-            String(
-                campo.value || ""
-            ).replace(
-                ",",
-                "."
-            )
+            campoUltimo
+                ? String(campoUltimo.value || "").replace(",", ".")
+                : 0
         );
 
-
-    if (
-        !Number.isFinite(valor) ||
-        valor < 0
-    ) {
-
-        mostrarMensagem(
-            "Digite um preço válido."
+    const atual =
+        Number(
+            campoAtual
+                ? String(campoAtual.value || "").replace(",", ".")
+                : 0
         );
 
-        campo.focus();
-
+    if (!nome) {
+        mostrarMensagem("Digite o nome do produto.");
+        if (campoNome) {
+            campoNome.focus();
+        }
         return;
-
     }
 
+    if (
+        !Number.isFinite(ultimo) ||
+        !Number.isFinite(atual) ||
+        ultimo < 0 ||
+        atual < 0
+    ) {
+        mostrarMensagem("Os preços devem ser números maiores ou iguais a zero.");
+        return;
+    }
 
-    produto.ultimoPreco =
-        Number(
-            produto.precoAtual || 0
+    const nomeDuplicado =
+        produtos.find(item =>
+            item.id !== produto.id &&
+            item.nome.toLocaleLowerCase("pt-BR") ===
+            nome.toLocaleLowerCase("pt-BR")
         );
 
+    if (nomeDuplicado) {
+        mostrarMensagem("Esse nome já está cadastrado.");
+        return;
+    }
+
+    const codigoDuplicado =
+        codigo &&
+        produtos.find(item =>
+            item.id !== produto.id &&
+            String(item.codigoBarras || "") === codigo
+        );
+
+    if (codigoDuplicado) {
+        mostrarMensagem("Esse código de barras já está cadastrado.");
+        return;
+    }
+
+    const codigoProdutoDuplicado =
+        codigoProduto &&
+        produtos.find(item =>
+            item.id !== produto.id &&
+            String(item.codigoProduto || "").toLocaleLowerCase("pt-BR") ===
+            codigoProduto.toLocaleLowerCase("pt-BR")
+        );
+
+    if (codigoProdutoDuplicado) {
+        mostrarMensagem("Esse código do produto já está cadastrado.");
+        return;
+    }
+
+    produto.nome =
+        nome;
+
+    produto.categoria =
+        campoCategoria &&
+        categorias[campoCategoria.value]
+            ? campoCategoria.value
+            : "Outros";
+
+    produto.codigoBarras =
+        codigo;
+
+    produto.codigoProduto =
+        codigoProduto;
+
+    produto.unidade =
+        campoUnidade &&
+        campoUnidade.value
+            ? campoUnidade.value
+            : "UN";
+
+    produto.ultimoPreco =
+        ultimo;
 
     produto.precoAtual =
-        valor;
+        atual;
 
 
     salvarDados();
@@ -2461,7 +2686,7 @@ function salvarNovoPreco() {
 
 
     mostrarMensagem(
-        "Preço atualizado."
+        "Produto atualizado."
     );
 
 }
@@ -2934,12 +3159,17 @@ function mostrarTela(nomeTela) {
     const telaCategorias = document.getElementById("telaCategorias");
     const botoes = document.querySelectorAll(".nav-item");
 
-    telaAtual = nomeTela;
-    const listaAtiva = nomeTela === "lista";
-    const produtosAtiva = nomeTela === "produtos";
-    const cadastroAtivo = nomeTela === "cadastro";
-    const comprasAtiva = nomeTela === "compras";
-    const categoriasAtiva = nomeTela === "categorias";
+    const telaNormalizada =
+        nomeTela === "secoes"
+            ? "categorias"
+            : nomeTela;
+
+    telaAtual = telaNormalizada;
+    const listaAtiva = telaNormalizada === "lista";
+    const produtosAtiva = telaNormalizada === "produtos";
+    const cadastroAtivo = telaNormalizada === "cadastro";
+    const comprasAtiva = telaNormalizada === "compras";
+    const categoriasAtiva = telaNormalizada === "categorias";
 
     if (telaLista) {
         telaLista.classList.toggle("ativa", listaAtiva);
@@ -2964,11 +3194,11 @@ function mostrarTela(nomeTela) {
     botoes.forEach(botao => {
         const texto = botao.textContent || "";
         const ativa =
-            (nomeTela === "lista" && texto.includes("Lista")) ||
-            (nomeTela === "produtos" && texto.includes("Produtos")) ||
-            (nomeTela === "cadastro" && texto.includes("Novo")) ||
-            (nomeTela === "compras" && texto.includes("Compras")) ||
-            (nomeTela === "categorias" && texto.includes("Seções"));
+            (telaNormalizada === "lista" && texto.includes("Lista")) ||
+            (telaNormalizada === "produtos" && texto.includes("Produtos")) ||
+            (telaNormalizada === "cadastro" && texto.includes("Novo")) ||
+            (telaNormalizada === "compras" && texto.includes("Compras")) ||
+            (telaNormalizada === "categorias" && texto.includes("Seções"));
 
         botao.classList.toggle("active", ativa);
     });

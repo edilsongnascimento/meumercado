@@ -22,6 +22,10 @@ Os dados ficam no `localStorage` do navegador e não são enviados para o GitHub
 
 A tela **Seções** permite criar, editar, renomear, alterar o emoji e excluir categorias. Ao renomear ou excluir uma categoria usada por produtos, os produtos são migrados automaticamente para a nova categoria ou para **Outros**. A categoria **Outros** é protegida para manter o funcionamento dos cadastros e das importações.
 
+## Código do produto
+
+O cadastro aceita um código interno opcional do produto. Esse código é usado para localizar itens e evitar duplicidades, permanece separado do código de barras e pode ser preenchido automaticamente pelas importações quando o cupom fornece um código interno.
+
 ## Importação de cupom público
 
 Use **Importar cupom público** e selecione o arquivo MHT/HTML salvo pela consulta pública da NFC-e no portal da SEFAZ. A importação é processada localmente no navegador e cadastra ou atualiza nome, unidade e preço dos itens, além de registrar mercado, data, quantidade e total no histórico de compras.

@@ -279,21 +279,6 @@
                     <option value="Outros">📦 Outros</option>
                 </select>
 
-                <div class="nova-categoria">
-                    <input
-                        type="text"
-                        id="nomeNovaCategoria"
-                        maxlength="40"
-                        placeholder="Nome da nova categoria"
-                        aria-label="Nome da nova categoria">
-                    <button
-                        type="button"
-                        class="btn-adicionar-categoria"
-                        onclick="adicionarCategoria()">
-                        + Categoria
-                    </button>
-                </div>
-
                 <label for="codigoBarras">
                     Código de barras <small>(opcional)</small>
                 </label>
@@ -314,6 +299,13 @@
                     </button>
 
                 </div>
+
+                <label for="codigoProduto">Código do produto <small>(opcional)</small></label>
+                <input
+                    type="text"
+                    id="codigoProduto"
+                    inputmode="text"
+                    placeholder="Ex.: COD-001">
 
                 <label for="ultimoPreco">Último preço</label>
                 <input type="number" id="ultimoPreco" step="0.01" min="0" placeholder="0,00">
@@ -401,7 +393,7 @@
             class="nav-item"
             type="button"
             aria-label="Gerenciar seções"
-            onclick="mostrarTela('categorias')">
+            onclick="mostrarTela('secoes')">
             🏷️
             <span>Seções</span>
         </button>
@@ -422,7 +414,7 @@
             <div class="modal-cabecalho">
 
                 <h2>
-                    Alterar preço
+                    Editar produto
                 </h2>
 
                 <button
@@ -436,21 +428,33 @@
             </div>
 
 
-            <p id="nomeProdutoPreco"></p>
+            <label for="editarNomeProduto">Nome</label>
+            <input type="text" id="editarNomeProduto" maxlength="120">
 
+            <label for="editarCategoriaProduto">Seção</label>
+            <select id="editarCategoriaProduto"></select>
 
-            <label for="novoPreco">
+            <label for="editarCodigoBarras">Código de barras <small>(opcional)</small></label>
+            <input type="text" id="editarCodigoBarras" inputmode="numeric">
 
-                Novo preço
+            <label for="editarCodigoProduto">Código do produto <small>(opcional)</small></label>
+            <input type="text" id="editarCodigoProduto" inputmode="text">
 
-            </label>
+            <label for="editarUnidadeProduto">Unidade</label>
+            <select id="editarUnidadeProduto">
+                <option value="UN">UN</option>
+                <option value="KG">KG</option>
+                <option value="LT">LT</option>
+                <option value="CX">CX</option>
+                <option value="FD">FD</option>
+                <option value="PC">PC</option>
+            </select>
 
-            <input
-                type="number"
-                id="novoPreco"
-                step="0.01"
-                min="0"
-                placeholder="0,00">
+            <label for="editarUltimoPreco">Último preço</label>
+            <input type="number" id="editarUltimoPreco" step="0.01" min="0">
+
+            <label for="editarPrecoAtual">Preço atual</label>
+            <input type="number" id="editarPrecoAtual" step="0.01" min="0">
 
 
             <div class="modal-botoes">
@@ -468,9 +472,9 @@
                 <button
                     type="button"
                     class="btn-salvar btn-primario"
-                    onclick="salvarNovoPreco()">
+                    onclick="salvarEdicaoProduto()">
 
-                    Salvar preço
+                        Salvar alterações
 
                 </button>
 
