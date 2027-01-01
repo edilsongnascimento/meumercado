@@ -119,36 +119,6 @@ function preencherCategorias() {
         return;
     }
 
-
-    function preencherOpcoesCategorias(campo, selecionada) {
-
-        if (!campo) {
-            return;
-        }
-
-        campo.replaceChildren();
-
-        nomesCategorias()
-            .forEach(nome => {
-                const opcao =
-                    document.createElement("option");
-
-                opcao.value =
-                    nome;
-
-                opcao.textContent =
-                    `${categorias[nome] || "📦"} ${nome}`;
-
-                campo.appendChild(opcao);
-            });
-
-        campo.value =
-            categorias[selecionada]
-                ? selecionada
-                : "Outros";
-
-    }
-
     const selecionada = campoCategoria.value || "Mercearia";
     campoCategoria.replaceChildren();
 
@@ -173,6 +143,36 @@ function preencherCategorias() {
     campoCategoria.value = nomes.includes(selecionada)
         ? selecionada
         : "Mercearia";
+
+}
+
+
+function preencherOpcoesCategorias(campo, selecionada) {
+
+    if (!campo) {
+        return;
+    }
+
+    campo.replaceChildren();
+
+    nomesCategorias()
+        .forEach(nome => {
+            const opcao =
+                document.createElement("option");
+
+            opcao.value =
+                nome;
+
+            opcao.textContent =
+                `${categorias[nome] || "📦"} ${nome}`;
+
+            campo.appendChild(opcao);
+        });
+
+    campo.value =
+        categorias[selecionada]
+            ? selecionada
+            : "Outros";
 
 }
 
