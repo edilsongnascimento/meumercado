@@ -174,6 +174,14 @@ function preencherOpcoesCategorias(campo, selecionada) {
             ? selecionada
             : "Outros";
 
+    if (
+        campo.value === "" &&
+        campo.options.length > 0
+    ) {
+        campo.selectedIndex =
+            0;
+    }
+
 }
 
 
@@ -1806,6 +1814,12 @@ function criarProdutoElemento(produto, modoLista) {
             title="Editar produto">✏️
         </button>
 
+        <button
+            class="btn-excluir-produto"
+            type="button"
+            title="Excluir produto">🗑️
+        </button>
+
         <div class="produto-acoes">
             ${modoLista
                 ? `<button class="btn-remover-lista" type="button">Remover da lista</button>`
@@ -1830,6 +1844,13 @@ function criarProdutoElemento(produto, modoLista) {
         item.querySelector(".btn-editar");
     botaoEditar.addEventListener("click", () => {
         editarPreco(produto.id);
+    });
+
+    const botaoExcluir =
+        item.querySelector(".btn-excluir-produto");
+
+    botaoExcluir.addEventListener("click", () => {
+        excluirProduto(produto.id);
     });
 
     const botaoLista = item.querySelector(
@@ -2388,11 +2409,15 @@ function editarPreco(id) {
     const produto =
         produtos.find(
             produto =>
-                produto.id === id
+                String(produto.id) === String(id)
         );
 
 
     if (!produto) {
+
+        mostrarMensagem(
+            "Produto não encontrado."
+        );
 
         return;
 
@@ -2446,6 +2471,10 @@ function editarPreco(id) {
 
 
     if (!modal) {
+
+        mostrarMensagem(
+            "Não foi possível abrir a edição."
+        );
 
         return;
 
@@ -2511,6 +2540,69 @@ function editarPreco(id) {
 }
 
 
+function excluirProduto(id) {
+
+    const indice =
+        produtos.findIndex(
+            produto =>
+                String(produto.id) === String(id)
+        );
+
+    if (indice < 0) {
+        mostrarMensagem(
+            "Produto não encontrado."
+        );
+        return;
+    }
+
+    const produto =
+        produtos[indice];
+
+    const confirmado =
+        window.confirm(
+            `Excluir "${produto.nome}"? O produto será removido da lista e do histórico de compras.`
+        );
+
+    if (!confirmado) {
+        return;
+    }
+
+    produtos.splice(
+        indice,
+        1
+    );
+
+    lista =
+        lista.filter(
+            itemId =>
+                String(itemId) !== String(id)
+        );
+
+    compras =
+        compras.filter(
+            compra =>
+                String(compra.produtoId || "") !== String(id)
+        );
+
+    if (
+        produtoEditandoId !== null &&
+        String(produtoEditandoId) === String(id)
+    ) {
+        fecharPreco();
+    }
+
+    salvarDados();
+    mostrarProdutos();
+    mostrarCompras();
+    atualizarResumo();
+
+    mostrarMensagem(
+        "Produto excluído."
+    );
+
+}
+
+
 // =====================================================
 // SALVAR PRODUTO EDITADO
 // =====================================================
@@ -2529,8 +2621,7 @@ function salvarEdicaoProduto() {
     const produto =
         produtos.find(
             produto =>
-                produto.id ===
-                produtoEditandoId
+                String(produto.id) === String(produtoEditandoId)
         );
 
 

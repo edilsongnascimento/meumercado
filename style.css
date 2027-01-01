@@ -1030,6 +1030,27 @@ select {
 }
 
 
+.btn-excluir-produto {
+
+    width: 30px;
+
+    height: 30px;
+
+    border: none;
+
+    background: #fee2e2;
+
+    color: #b91c1c;
+
+    border-radius: 8px;
+
+    cursor: pointer;
+
+    font-size: 15px;
+
+}
+
+
 .btn-editar:hover {
 
     background: #e5e7eb;
