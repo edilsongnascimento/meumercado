@@ -6,16 +6,17 @@
 const CHAVE_PRODUTOS = "meuMercadoProdutos";
 const CHAVE_LISTA = "meuMercadoLista";
 const CHAVE_CATEGORIAS = "meuMercadoCategorias";
+const CHAVE_COMPRAS = "meuMercadoCompras";
 
 let produtos = [];
 let lista = [];
+let compras = [];
 let telaAtual = "lista";
 
 let produtoEditandoId = null;
 
 let leitor = null;
 let scannerAtivo = false;
-let moduloZXing = null;
 
 
 // =====================================================
@@ -218,6 +219,11 @@ function carregarDados() {
                 localStorage.getItem(CHAVE_CATEGORIAS)
             ) || {};
 
+        compras =
+            JSON.parse(
+                localStorage.getItem(CHAVE_COMPRAS)
+            ) || [];
+
         if (
             categoriasSalvas &&
             typeof categoriasSalvas === "object" &&
@@ -301,12 +307,22 @@ function carregarDados() {
                     ),
 
                 comprado:
-                    produto.comprado === true
+                    produto.comprado === true,
+
+                unidade:
+                    produto.unidade || "UN",
+
+                mercado:
+                    produto.mercado || ""
 
             };
 
         }
     );
+
+    if (!Array.isArray(compras)) {
+        compras = [];
+    }
 
 
     const itensListaAnterior = Array.isArray(lista)
@@ -364,6 +380,11 @@ function salvarDados() {
             JSON.stringify(categoriasPersonalizadas)
         );
 
+        localStorage.setItem(
+            CHAVE_COMPRAS,
+            JSON.stringify(compras)
+        );
+
 
     } catch (erro) {
 
@@ -372,6 +393,334 @@ function salvarDados() {
             erro
         );
 
+    }
+
+}
+
+
+function textoXml(elemento, nome) {
+
+    const filho =
+        elemento
+            ? elemento.getElementsByTagNameNS("*", nome)[0]
+            : null;
+
+    return filho
+        ? (filho.textContent || "").trim()
+        : "";
+
+}
+
+
+function numeroXml(elemento, nome) {
+
+    const valor =
+        textoXml(elemento, nome)
+            .replace(",", ".");
+
+    const numero =
+        Number(valor);
+
+    return Number.isFinite(numero)
+        ? numero
+        : 0;
+
+}
+
+
+function importarNFe(conteudo) {
+
+    const parser =
+        new DOMParser();
+
+    const documento =
+        parser.parseFromString(
+            conteudo,
+            "application/xml"
+        );
+
+    const erroParser =
+        documento.getElementsByTagName("parsererror")[0];
+
+    const infNFe =
+        documento.getElementsByTagNameNS("*", "infNFe")[0];
+
+    if (
+        erroParser ||
+        !infNFe
+    ) {
+
+        throw new Error(
+            "Arquivo XML inválido ou não é uma NFC-e."
+        );
+
+    }
+
+    const emitente =
+        documento.getElementsByTagNameNS("*", "emit")[0];
+
+    const mercado =
+        textoXml(
+            emitente,
+            "xNome"
+        ) || "Mercado não informado";
+
+    const dataEmissao =
+        textoXml(
+            infNFe,
+            "dhEmi"
+        ) || textoXml(
+            infNFe,
+            "dEmi"
+        );
+
+    const itens =
+        Array.from(
+            documento.getElementsByTagNameNS("*", "det")
+        );
+
+    let produtosImportados =
+        0;
+
+    let comprasImportadas =
+        0;
+
+    itens.forEach(item => {
+
+        const produtoXml =
+            item.getElementsByTagNameNS("*", "prod")[0];
+
+        if (!produtoXml) {
+            return;
+        }
+
+        const nome =
+            textoXml(
+                produtoXml,
+                "xProd"
+            );
+
+        if (!nome) {
+            return;
+        }
+
+        const codigo =
+            textoXml(
+                produtoXml,
+                "cEAN"
+            );
+
+        const codigoValido =
+            codigo &&
+            codigo !== "SEM GTIN"
+                ? codigo
+                : "";
+
+        const quantidade =
+            numeroXml(
+                produtoXml,
+                "qCom"
+            );
+
+        const precoUnitario =
+            numeroXml(
+                produtoXml,
+                "vUnCom"
+            );
+
+        const total =
+            numeroXml(
+                produtoXml,
+                "vProd"
+            );
+
+        const unidade =
+            (textoXml(
+                produtoXml,
+                "uCom"
+            ) || "UN")
+                .toUpperCase()
+                .slice(0, 10);
+
+        let produto =
+            produtos.find(itemProduto =>
+                codigoValido &&
+                String(itemProduto.codigoBarras || "") === codigoValido
+            );
+
+        if (!produto) {
+            produto =
+                produtos.find(itemProduto =>
+                    itemProduto.nome
+                        .toLocaleLowerCase("pt-BR") ===
+                    nome.toLocaleLowerCase("pt-BR")
+                );
+        }
+
+        if (produto) {
+            produto.ultimoPreco =
+                Number(produto.precoAtual || 0);
+            produto.precoAtual =
+                precoUnitario;
+            produto.unidade =
+                unidade;
+            produto.mercado =
+                mercado;
+
+            if (
+                codigoValido &&
+                !produto.codigoBarras
+            ) {
+                produto.codigoBarras =
+                    codigoValido;
+            }
+        } else {
+            produto = {
+                id:
+                    typeof crypto !== "undefined" &&
+                    typeof crypto.randomUUID === "function"
+                        ? crypto.randomUUID()
+                        : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                nome,
+                categoria: "Outros",
+                codigoBarras: codigoValido,
+                ultimoPreco: precoUnitario,
+                precoAtual: precoUnitario,
+                comprado: false,
+                unidade,
+                mercado
+            };
+
+            produtos.push(produto);
+        }
+
+        compras.push({
+            id:
+                typeof crypto !== "undefined" &&
+                typeof crypto.randomUUID === "function"
+                    ? crypto.randomUUID()
+                    : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            produtoId: produto.id,
+            nome,
+            codigoBarras: codigoValido,
+            mercado,
+            data: dataEmissao,
+            quantidade,
+            unidade,
+            precoUnitario,
+            total
+        });
+
+        produtosImportados++;
+        comprasImportadas++;
+
+    });
+
+    if (comprasImportadas === 0) {
+        throw new Error(
+            "Nenhum item de produto foi encontrado no XML."
+        );
+    }
+
+    salvarDados();
+    mostrarProdutos();
+    mostrarCompras();
+
+    mostrarMensagem(
+        `${produtosImportados} produto(s) e ${comprasImportadas} compra(s) importados.`
+    );
+
+}
+
+
+function mostrarCompras() {
+
+    const container =
+        document.getElementById(
+            "historicoCompras"
+        );
+
+    if (!container) {
+        return;
+    }
+
+    container.textContent =
+        "";
+
+    if (compras.length === 0) {
+        container.textContent =
+            "Nenhuma compra importada.";
+        return;
+    }
+
+    compras
+        .slice()
+        .reverse()
+        .forEach(compra => {
+            const artigo =
+                document.createElement("article");
+
+            artigo.className =
+                "compra-importada";
+
+            const titulo =
+                document.createElement("strong");
+
+            titulo.textContent =
+                compra.nome;
+
+            const detalhe =
+                document.createElement("small");
+
+            detalhe.textContent =
+                `${compra.quantidade} ${compra.unidade} × ${moeda(compra.precoUnitario)} = ${moeda(compra.total)} | ${compra.mercado}`;
+
+            artigo.appendChild(titulo);
+            artigo.appendChild(detalhe);
+            container.appendChild(artigo);
+        });
+
+}
+
+
+async function processarArquivoNFe(arquivo) {
+
+    if (!arquivo) {
+        return;
+    }
+
+    try {
+        const conteudo =
+            await arquivo.text();
+
+        importarNFe(conteudo);
+    } catch (erro) {
+        console.error(
+            "Erro ao importar NFC-e:",
+            erro
+        );
+        mostrarMensagem(
+            erro.message ||
+            "Não foi possível importar o XML."
+        );
+    }
+
+}
+
+
+function registrarServiceWorker() {
+
+    if (
+        "serviceWorker" in navigator &&
+        (location.protocol === "https:" || location.hostname === "localhost")
+    ) {
+        navigator.serviceWorker.register("./sw.js")
+            .catch(erro => {
+                console.error(
+                    "Erro ao registrar o service worker:",
+                    erro
+                );
+            });
     }
 
 }
@@ -686,6 +1035,7 @@ function criarProdutoElemento(produto, modoLista) {
             <small>${produto.codigoBarras
                 ? `🏷️ ${escapar(produto.codigoBarras)}`
                 : "Sem código de barras"}</small>
+            <small>Unidade: ${escapar(produto.unidade || "UN")}</small>
         </div>
 
         <div class="precos">
@@ -904,6 +1254,16 @@ function abrirCadastro() {
 
     }
 
+    const unidade =
+        document.getElementById(
+            "unidadeProduto"
+        );
+
+    if (unidade) {
+        unidade.value =
+            "UN";
+    }
+
     preencherCategorias();
 
     setTimeout(
@@ -1010,6 +1370,27 @@ function salvarNovoProduto() {
         );
 
 
+    if (
+        !Number.isFinite(ultimo) ||
+        !Number.isFinite(atual) ||
+        ultimo < 0 ||
+        atual < 0
+    ) {
+
+        mostrarMensagem(
+            "Os preços devem ser números maiores ou iguais a zero."
+        );
+
+        (!Number.isFinite(ultimo) || ultimo < 0
+            ? campoUltimo
+            : campoAtual
+        ).focus();
+
+        return;
+
+    }
+
+
     if (!nome) {
 
         mostrarMensagem(
@@ -1064,7 +1445,9 @@ function salvarNovoProduto() {
 
     const novoProduto = {
 
-        id: Date.now(),
+        id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
 
         nome: nome,
 
@@ -1086,7 +1469,13 @@ function salvarNovoProduto() {
                 ? atual
                 : 0,
 
-        comprado: false
+        comprado: false,
+
+        unidade:
+            document.getElementById("unidadeProduto").value ||
+            "UN",
+
+        mercado: ""
 
     };
 
@@ -1181,6 +1570,16 @@ function limparFormulario() {
         categoria.value =
             "Mercearia";
 
+    }
+
+    const unidade =
+        document.getElementById(
+            "unidadeProduto"
+        );
+
+    if (unidade) {
+        unidade.value =
+            "UN";
     }
 
 }
@@ -1471,49 +1870,60 @@ async function abrirScanner() {
 
     try {
 
-        if (!moduloZXing) {
-            moduloZXing = await import(
-                "https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm"
-            );
+        if (!("BarcodeDetector" in window)) {
+            throw new Error("BarcodeDetector indisponível");
         }
 
+        const formatos =
+            await BarcodeDetector.getSupportedFormats();
 
-        leitor =
-            new moduloZXing
-                .BrowserMultiFormatReader();
-
+        leitor = new BarcodeDetector({
+            formats: formatos
+        });
 
         scannerAtivo = true;
 
+        const stream =
+            await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: {
+                        ideal: "environment"
+                    }
+                },
+                audio: false
+            });
 
-        await leitor.decodeFromVideoDevice(
-            undefined,
-            video,
-            (
-                resultado,
-                erro
-            ) => {
+        video.srcObject = stream;
+        await video.play();
 
-                if (
-                    !scannerAtivo ||
-                    !resultado
-                ) {
+        async function detectarCodigo() {
 
-                    return;
-
-                }
-
-
-                const codigo =
-                    resultado.getText();
-
-
-                processarCodigo(
-                    codigo
-                );
-
+            if (!scannerAtivo) {
+                return;
             }
-        );
+
+            try {
+                const resultados =
+                    await leitor.detect(video);
+
+                if (resultados.length > 0) {
+                    processarCodigo(
+                        resultados[0].rawValue
+                    );
+                    return;
+                }
+            } catch (erro) {
+                console.error(
+                    "Erro ao detectar código:",
+                    erro
+                );
+            }
+
+            requestAnimationFrame(detectarCodigo);
+
+        }
+
+        requestAnimationFrame(detectarCodigo);
 
 
     } catch (erro) {
@@ -1819,12 +2229,14 @@ function mostrarTela(nomeTela) {
     const telaLista = document.getElementById("telaLista");
     const telaProdutos = document.getElementById("telaProdutos");
     const telaCadastro = document.getElementById("telaCadastro");
+    const telaCompras = document.getElementById("telaCompras");
     const botoes = document.querySelectorAll(".nav-item");
 
     telaAtual = nomeTela;
     const listaAtiva = nomeTela === "lista";
     const produtosAtiva = nomeTela === "produtos";
     const cadastroAtivo = nomeTela === "cadastro";
+    const comprasAtiva = nomeTela === "compras";
 
     if (telaLista) {
         telaLista.classList.toggle("ativa", listaAtiva);
@@ -1838,18 +2250,27 @@ function mostrarTela(nomeTela) {
         telaCadastro.classList.toggle("ativa", cadastroAtivo);
     }
 
+    if (telaCompras) {
+        telaCompras.classList.toggle("ativa", comprasAtiva);
+    }
+
     botoes.forEach(botao => {
         const texto = botao.textContent || "";
         const ativa =
             (nomeTela === "lista" && texto.includes("Lista")) ||
             (nomeTela === "produtos" && texto.includes("Produtos")) ||
-            (nomeTela === "cadastro" && texto.includes("Novo"));
+            (nomeTela === "cadastro" && texto.includes("Novo")) ||
+            (nomeTela === "compras" && texto.includes("Compras"));
 
         botao.classList.toggle("active", ativa);
     });
 
     if (listaAtiva || produtosAtiva) {
         mostrarProdutos();
+    }
+
+    if (comprasAtiva) {
+        mostrarCompras();
     }
 
 }
@@ -1864,7 +2285,29 @@ function iniciarAplicativo() {
 
     configurarModais();
 
+    registrarServiceWorker();
+
+    const arquivoNFe =
+        document.getElementById(
+            "arquivoNFe"
+        );
+
+    if (arquivoNFe) {
+        arquivoNFe.addEventListener(
+            "change",
+            evento => {
+                processarArquivoNFe(
+                    evento.target.files &&
+                    evento.target.files[0]
+                );
+                evento.target.value =
+                    "";
+            }
+        );
+    }
+
     mostrarProdutos();
+    mostrarCompras();
 
     mostrarTela("lista");
 

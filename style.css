@@ -52,6 +52,8 @@ select {
     box-shadow:
         0 2px 8px rgba(0,0,0,.15);
 
+    flex-wrap: wrap;
+
 }
 
 
@@ -234,7 +236,7 @@ select {
 
     display: grid;
 
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
 
     gap: 6px;
 
@@ -253,6 +255,41 @@ select {
     z-index: 30;
 
     backdrop-filter: blur(12px);
+
+}
+
+
+.compra-importada {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 4px;
+
+    padding: 12px 8px;
+
+    border-bottom: 1px solid #e5e7eb;
+
+}
+
+
+.compra-importada strong {
+
+    color: #166534;
+
+    font-size: 14px;
+
+}
+
+
+.compra-importada small {
+
+    color: #6b7280;
+
+    font-size: 12px;
+
+    line-height: 1.4;
 
 }
 

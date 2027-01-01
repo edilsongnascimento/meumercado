@@ -1,4 +1,4 @@
-const CACHE_NAME = "meu-mercado-v13";
+const CACHE_NAME = "meu-mercado-v15";
 
 const ARQUIVOS = [
     "./",

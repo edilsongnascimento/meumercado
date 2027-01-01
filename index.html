@@ -59,6 +59,21 @@
 
         </button>
 
+        <button
+            type="button"
+            class="btn-principal btn-primario btn-header-action"
+            onclick="document.getElementById('arquivoNFe').click()">
+
+            📄 Importar NFC-e
+
+        </button>
+
+        <input
+            type="file"
+            id="arquivoNFe"
+            accept=".xml,text/xml,application/xml"
+            hidden>
+
     </header>
 
 
@@ -90,7 +105,6 @@
                 </button>
 
             </section>
-
 
             <!-- RESUMO -->
 
@@ -143,6 +157,22 @@
             </section>
 
         </div>
+
+        <section id="telaCompras" class="tela">
+
+            <section class="lista-area">
+
+                <div class="titulo-lista">
+                    <h2>Compras importadas</h2>
+                </div>
+
+                <div id="historicoCompras">
+                    Nenhuma compra importada.
+                </div>
+
+            </section>
+
+        </section>
 
         <section id="telaProdutos" class="tela">
 
@@ -291,6 +321,16 @@
                 <label for="precoAtual">Preço atual</label>
                 <input type="number" id="precoAtual" step="0.01" min="0" placeholder="0,00">
 
+                <label for="unidadeProduto">Unidade</label>
+                <select id="unidadeProduto">
+                    <option value="UN">UN</option>
+                    <option value="KG">KG</option>
+                    <option value="LT">LT</option>
+                    <option value="CX">CX</option>
+                    <option value="FD">FD</option>
+                    <option value="PC">PC</option>
+                </select>
+
                 <div class="modal-botoes">
                     <button type="button" class="btn-cancelar btn-secundario" onclick="fecharCadastro()">Cancelar</button>
                     <button type="button" class="btn-salvar btn-primario" onclick="salvarNovoProduto()">💾 Salvar produto</button>
@@ -314,6 +354,10 @@
 
         <button class="nav-item" type="button" onclick="mostrarTela('produtos')">
             📦 Produtos
+        </button>
+
+        <button class="nav-item" type="button" onclick="mostrarTela('compras')">
+            🧾 Compras
         </button>
 
     </nav>
