@@ -666,6 +666,15 @@ select {
 }
 
 
+.cabecalho-setor:focus-visible {
+
+    outline: 3px solid #86efac;
+
+    outline-offset: -3px;
+
+}
+
+
 .setor-nome {
 
     display: flex;
@@ -1417,6 +1426,7 @@ select {
     grid-template-columns:
         minmax(0, 1fr)
         64px
+        88px
         auto;
 
     gap: 8px;
@@ -1503,7 +1513,8 @@ select {
 
         grid-template-columns:
             minmax(0, 1fr)
-            64px;
+            64px
+            88px;
 
     }
 

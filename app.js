@@ -8,11 +8,13 @@ const CHAVE_LISTA = "meuMercadoLista";
 const CHAVE_CATEGORIAS = "meuMercadoCategorias";
 const CHAVE_COMPRAS = "meuMercadoCompras";
 const CHAVE_CATEGORIAS_EXCLUIDAS = "meuMercadoCategoriasExcluidas";
+const CHAVE_ORDENS_CATEGORIAS = "meuMercadoOrdensCategorias";
 
 let produtos = [];
 let lista = [];
 let compras = [];
 let categoriasExcluidas = [];
+let ordensCategorias = {};
 let telaAtual = "lista";
 let categoriaEditando = null;
 
@@ -122,12 +124,8 @@ function preencherCategorias() {
     const selecionada = campoCategoria.value || "Mercearia";
     campoCategoria.replaceChildren();
 
-    const nomes = [
-        ...ordemCategorias,
-        ...Object.keys(categorias)
-            .filter(nome => !ordemCategorias.includes(nome))
-            .sort((a, b) => a.localeCompare(b, "pt-BR"))
-    ];
+    const nomes =
+        nomesCategorias();
 
     nomes.forEach(nome => {
         if (!categorias[nome]) {
@@ -192,14 +190,52 @@ function nomesCategorias() {
             ? categoriasExcluidas
             : [];
 
-    return [
-        ...ordemCategorias,
-        ...Object.keys(categorias)
-            .filter(nome => !ordemCategorias.includes(nome))
-    ].filter(nome =>
-        categorias[nome] &&
-        !excluidas.includes(nome)
-    );
+    return Object.keys(categorias)
+        .filter(nome =>
+            categorias[nome] &&
+            !excluidas.includes(nome)
+        )
+        .sort((a, b) => {
+            const ordemA =
+                ordensCategorias[a] !== undefined
+                    ? Number(ordensCategorias[a])
+                    : (
+                        ordemCategorias.includes(a)
+                            ? ordemCategorias.indexOf(a) + 1
+                            : 0
+                    );
+
+            const ordemB =
+                ordensCategorias[b] !== undefined
+                    ? Number(ordensCategorias[b])
+                    : (
+                        ordemCategorias.includes(b)
+                            ? ordemCategorias.indexOf(b) + 1
+                            : 0
+                    );
+
+            const aNumerica =
+                Number.isFinite(ordemA) &&
+                ordemA > 0;
+
+            const bNumerica =
+                Number.isFinite(ordemB) &&
+                ordemB > 0;
+
+            if (aNumerica && bNumerica) {
+                return ordemA - ordemB || a.localeCompare(b, "pt-BR");
+            }
+
+            if (aNumerica) {
+                return -1;
+            }
+
+            if (bNumerica) {
+                return 1;
+            }
+
+            return a.localeCompare(b, "pt-BR");
+        });
 
 }
 
@@ -229,6 +265,11 @@ function salvarCategoria() {
                 "emojiCategoria"
             );
 
+        const campoOrdem =
+            document.getElementById(
+                "ordemCategoria"
+            );
+
         const novoNome =
             campoNome
                 ? campoNome.value.trim()
@@ -239,12 +280,30 @@ function salvarCategoria() {
                 ? campoEmoji.value.trim() || "📦"
                 : "📦";
 
+        const novaOrdem =
+            campoOrdem
+                ? Number(campoOrdem.value)
+                : 0;
+
         if (!novoNome) {
             mostrarMensagem(
                 "Digite o nome da categoria."
             );
             if (campoNome) {
                 campoNome.focus();
+            }
+            return;
+        }
+
+        if (
+            !Number.isInteger(novaOrdem) ||
+            novaOrdem < 1
+        ) {
+            mostrarMensagem(
+                "Digite uma ordem válida."
+            );
+            if (campoOrdem) {
+                campoOrdem.focus();
             }
             return;
         }
@@ -288,6 +347,10 @@ function salvarCategoria() {
                 writable: true
             });
 
+            delete ordensCategorias[nomeAntigo];
+            ordensCategorias[novoNome] =
+                novaOrdem;
+
             produtos.forEach(produto => {
                 if (produto.categoria === nomeAntigo) {
                     produto.categoria =
@@ -307,6 +370,9 @@ function salvarCategoria() {
                 writable: true
             });
 
+            ordensCategorias[novoNome] =
+                novaOrdem;
+
             categoriasExcluidas =
                 categoriasExcluidas.filter(
                     nome => nome !== novoNome
@@ -323,6 +389,11 @@ function salvarCategoria() {
 
         if (campoEmoji) {
             campoEmoji.value =
+                "";
+        }
+
+        if (campoOrdem) {
+            campoOrdem.value =
                 "";
         }
 
@@ -350,6 +421,11 @@ function editarCategoria(nome) {
                 "emojiCategoria"
             );
 
+        const campoOrdem =
+            document.getElementById(
+                "ordemCategoria"
+            );
+
         categoriaEditando =
             nome;
 
@@ -363,6 +439,12 @@ function editarCategoria(nome) {
             campoEmoji.value =
                 categorias[nome] ||
                 "📦";
+        }
+
+        if (campoOrdem) {
+            campoOrdem.value =
+                ordensCategorias[nome] ||
+                "";
         }
 
     }
@@ -434,6 +516,8 @@ function excluirCategoria(nome) {
         });
 
         delete categorias[nome];
+
+        delete ordensCategorias[nome];
 
         if (
             ordemCategorias.includes(nome)
@@ -589,6 +673,19 @@ function carregarDados() {
             JSON.parse(
                 localStorage.getItem(CHAVE_CATEGORIAS)
             ) || {};
+
+        ordensCategorias =
+            JSON.parse(
+                localStorage.getItem(CHAVE_ORDENS_CATEGORIAS)
+            ) || {};
+
+        if (
+            !ordensCategorias ||
+            typeof ordensCategorias !== "object" ||
+            Array.isArray(ordensCategorias)
+        ) {
+            ordensCategorias = {};
+        }
 
         categoriasExcluidas =
             JSON.parse(
@@ -779,6 +876,11 @@ function salvarDados() {
         localStorage.setItem(
             CHAVE_CATEGORIAS_EXCLUIDAS,
             JSON.stringify(categoriasExcluidas)
+        );
+
+        localStorage.setItem(
+            CHAVE_ORDENS_CATEGORIAS,
+            JSON.stringify(ordensCategorias)
         );
 
         localStorage.setItem(
@@ -1714,12 +1816,11 @@ function mostrarProdutos() {
         grupos[categoria].push(produto);
     });
 
-    const categoriasExibidas = [
-        ...ordemCategorias,
-        ...Object.keys(categorias)
-            .filter(categoria => !ordemCategorias.includes(categoria))
-            .sort((a, b) => a.localeCompare(b, "pt-BR"))
-    ];
+    const categoriasExibidas =
+        nomesCategorias()
+            .filter(categoria =>
+                grupos[categoria]
+            );
 
     categoriasExibidas.forEach(categoria => {
         if (!grupos[categoria] || grupos[categoria].length === 0) {
@@ -1727,7 +1828,7 @@ function mostrarProdutos() {
         }
 
         const setor = document.createElement("section");
-        setor.className = "setor";
+        setor.className = "setor fechado";
 
         const cabecalho = document.createElement("button");
         cabecalho.type = "button";
@@ -1749,8 +1850,24 @@ function mostrarProdutos() {
             conteudo.appendChild(criarProdutoElemento(produto, modoLista));
         });
 
+        cabecalho.setAttribute("aria-expanded", "false");
+        const indiceCategoria =
+            categoriasExibidas.indexOf(categoria);
+
+        conteudo.id =
+            `conteudo-secao-${indiceCategoria}`;
+
+        cabecalho.setAttribute(
+            "aria-controls",
+            conteudo.id
+        );
+
         cabecalho.addEventListener("click", () => {
             setor.classList.toggle("fechado");
+            cabecalho.setAttribute(
+                "aria-expanded",
+                String(!setor.classList.contains("fechado"))
+            );
         });
 
         setor.appendChild(cabecalho);
