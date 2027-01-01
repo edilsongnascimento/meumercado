@@ -7,11 +7,14 @@ const CHAVE_PRODUTOS = "meuMercadoProdutos";
 const CHAVE_LISTA = "meuMercadoLista";
 const CHAVE_CATEGORIAS = "meuMercadoCategorias";
 const CHAVE_COMPRAS = "meuMercadoCompras";
+const CHAVE_CATEGORIAS_EXCLUIDAS = "meuMercadoCategoriasExcluidas";
 
 let produtos = [];
 let lista = [];
 let compras = [];
+let categoriasExcluidas = [];
 let telaAtual = "lista";
+let categoriaEditando = null;
 
 let produtoEditandoId = null;
 
@@ -185,6 +188,357 @@ function adicionarCategoria() {
 }
 
 
+    function nomesCategorias() {
+
+        return [
+            ...ordemCategorias,
+            ...Object.keys(categorias)
+                .filter(nome => !ordemCategorias.includes(nome))
+        ].filter(nome =>
+            categorias[nome] &&
+            !categoriasExcluidas.includes(nome)
+        );
+
+    }
+
+
+    function categoriaPorNome(nome) {
+
+        return Object.keys(categorias)
+            .find(categoria =>
+                categoria.toLocaleLowerCase("pt-BR") ===
+                String(nome || "")
+                    .trim()
+                    .toLocaleLowerCase("pt-BR")
+            );
+
+    }
+
+
+    function salvarCategoria() {
+
+        const campoNome =
+            document.getElementById(
+                "nomeCategoria"
+            );
+
+        const campoEmoji =
+            document.getElementById(
+                "emojiCategoria"
+            );
+
+        const novoNome =
+            campoNome
+                ? campoNome.value.trim()
+                : "";
+
+        const novoEmoji =
+            campoEmoji
+                ? campoEmoji.value.trim() || "📦"
+                : "📦";
+
+        if (!novoNome) {
+            mostrarMensagem(
+                "Digite o nome da categoria."
+            );
+            if (campoNome) {
+                campoNome.focus();
+            }
+            return;
+        }
+
+        const existente =
+            categoriaPorNome(novoNome);
+
+        if (
+            existente &&
+            existente !== categoriaEditando
+        ) {
+            mostrarMensagem(
+                "Essa categoria já existe."
+            );
+            return;
+        }
+
+        if (categoriaEditando) {
+            const nomeAntigo =
+                categoriaEditando;
+
+            delete categorias[nomeAntigo];
+
+            if (
+                ordemCategorias.includes(nomeAntigo)
+            ) {
+                categoriasExcluidas =
+                    [
+                        ...categoriasExcluidas,
+                        nomeAntigo
+                    ].filter(
+                        (item, indice, itens) =>
+                            itens.indexOf(item) === indice
+                    );
+            }
+
+            Object.defineProperty(categorias, novoNome, {
+                value: novoEmoji,
+                enumerable: true,
+                configurable: true,
+                writable: true
+            });
+
+            produtos.forEach(produto => {
+                if (produto.categoria === nomeAntigo) {
+                    produto.categoria =
+                        novoNome;
+                }
+            });
+
+            categoriasExcluidas =
+                categoriasExcluidas.filter(
+                    nome => nome !== novoNome
+                );
+        } else {
+            Object.defineProperty(categorias, novoNome, {
+                value: novoEmoji,
+                enumerable: true,
+                configurable: true,
+                writable: true
+            });
+
+            categoriasExcluidas =
+                categoriasExcluidas.filter(
+                    nome => nome !== novoNome
+                );
+        }
+
+        categoriaEditando =
+            null;
+
+        if (campoNome) {
+            campoNome.value =
+                "";
+        }
+
+        if (campoEmoji) {
+            campoEmoji.value =
+                "";
+        }
+
+        salvarDados();
+        preencherCategorias();
+        mostrarCategorias();
+        mostrarProdutos();
+
+        mostrarMensagem(
+            "Categoria salva."
+        );
+
+    }
+
+
+    function editarCategoria(nome) {
+
+        const campoNome =
+            document.getElementById(
+                "nomeCategoria"
+            );
+
+        const campoEmoji =
+            document.getElementById(
+                "emojiCategoria"
+            );
+
+        categoriaEditando =
+            nome;
+
+        if (campoNome) {
+            campoNome.value =
+                nome;
+            campoNome.focus();
+        }
+
+        if (campoEmoji) {
+            campoEmoji.value =
+                categorias[nome] ||
+                "📦";
+        }
+
+    }
+
+
+    function excluirCategoria(nome) {
+
+        if (
+            nome === "Outros"
+        ) {
+            mostrarMensagem(
+                "A categoria Outros é protegida."
+            );
+            return;
+        }
+
+        const afetados =
+            produtos.filter(
+                produto =>
+                    produto.categoria === nome
+            ).length;
+
+        let destino =
+            "Outros";
+
+        if (afetados > 0) {
+            const escolhida =
+                window.prompt(
+                    `${afetados} produto(s) usam esta categoria. Informe a categoria de destino ou confirme Outros.`,
+                    "Outros"
+                );
+
+            if (
+                escolhida === null
+            ) {
+                return;
+            }
+
+            const existente =
+                categoriaPorNome(escolhida);
+
+            if (
+                !existente ||
+                existente === nome
+            ) {
+                mostrarMensagem(
+                    "Escolha uma categoria válida e diferente."
+                );
+                return;
+            }
+
+            destino =
+                existente;
+        }
+
+        if (
+            !window.confirm(
+                `Excluir a categoria "${nome}"?`
+            )
+        ) {
+            return;
+        }
+
+        produtos.forEach(produto => {
+            if (produto.categoria === nome) {
+                produto.categoria =
+                    destino;
+            }
+        });
+
+        delete categorias[nome];
+
+        if (
+            ordemCategorias.includes(nome)
+        ) {
+            categoriasExcluidas =
+                [
+                    ...categoriasExcluidas,
+                    nome
+                ].filter(
+                    (item, indice, itens) =>
+                        itens.indexOf(item) === indice
+                );
+        }
+
+        if (categoriaEditando === nome) {
+            categoriaEditando =
+                null;
+        }
+
+        salvarDados();
+        preencherCategorias();
+        mostrarCategorias();
+        mostrarProdutos();
+
+        mostrarMensagem(
+            "Categoria excluída."
+        );
+
+    }
+
+
+    function mostrarCategorias() {
+
+        const container =
+            document.getElementById(
+                "listaCategorias"
+            );
+
+        if (!container) {
+            return;
+        }
+
+        container.textContent =
+            "";
+
+        nomesCategorias()
+            .forEach(nome => {
+                const linha =
+                    document.createElement("div");
+
+                linha.className =
+                    "categoria-linha";
+
+                const emoji =
+                    document.createElement("span");
+
+                emoji.textContent =
+                    categorias[nome];
+
+                const titulo =
+                    document.createElement("strong");
+
+                titulo.textContent =
+                    nome;
+
+                const editar =
+                    document.createElement("button");
+
+                editar.type =
+                    "button";
+
+                editar.textContent =
+                    "Editar";
+
+                editar.addEventListener(
+                    "click",
+                    () => editarCategoria(nome)
+                );
+
+                const excluir =
+                    document.createElement("button");
+
+                excluir.type =
+                    "button";
+
+                excluir.className =
+                    "btn-excluir-categoria";
+
+                excluir.textContent =
+                    "Excluir";
+
+                excluir.disabled =
+                    nome === "Outros";
+
+                excluir.addEventListener(
+                    "click",
+                    () => excluirCategoria(nome)
+                );
+
+                linha.appendChild(emoji);
+                linha.appendChild(titulo);
+                linha.appendChild(editar);
+                linha.appendChild(excluir);
+                container.appendChild(linha);
+            });
+
+    }
 // =====================================================
 // CARREGAR DADOS
 // =====================================================
@@ -218,6 +572,23 @@ function carregarDados() {
             JSON.parse(
                 localStorage.getItem(CHAVE_CATEGORIAS)
             ) || {};
+
+        categoriasExcluidas =
+            JSON.parse(
+                localStorage.getItem(CHAVE_CATEGORIAS_EXCLUIDAS)
+            ) || [];
+
+        if (!Array.isArray(categoriasExcluidas)) {
+            categoriasExcluidas = [];
+        }
+
+        categoriasExcluidas
+            .filter(nome =>
+                typeof nome === "string"
+            )
+            .forEach(nome => {
+                delete categorias[nome];
+            });
 
         compras =
             JSON.parse(
@@ -381,6 +752,11 @@ function salvarDados() {
         localStorage.setItem(
             CHAVE_CATEGORIAS,
             JSON.stringify(categoriasPersonalizadas)
+        );
+
+        localStorage.setItem(
+            CHAVE_CATEGORIAS_EXCLUIDAS,
+            JSON.stringify(categoriasExcluidas)
         );
 
         localStorage.setItem(
@@ -667,7 +1043,7 @@ function importarNFePublica(conteudo) {
     mostrarCompras();
 
     mostrarMensagem(
-        `${produtosImportados} produto(s) e ${comprasImportadas} compra(s) importados.`
+        `${produtosImportados} produto(s) e ${comprasImportadas} compra(s) importados. Códigos de barras não disponíveis no documento público.`
     );
 
 }
@@ -1357,6 +1733,9 @@ function criarProdutoElemento(produto, modoLista) {
             <small>${produto.codigoBarras
                 ? `🏷️ ${escapar(produto.codigoBarras)}`
                 : "Sem código de barras"}</small>
+            ${produto.codigoFiscal
+                ? `<small>Código interno do cupom: ${escapar(produto.codigoFiscal)}</small>`
+                : ""}
             <small>Unidade: ${escapar(produto.unidade || "UN")}</small>
         </div>
 
@@ -2552,6 +2931,7 @@ function mostrarTela(nomeTela) {
     const telaProdutos = document.getElementById("telaProdutos");
     const telaCadastro = document.getElementById("telaCadastro");
     const telaCompras = document.getElementById("telaCompras");
+    const telaCategorias = document.getElementById("telaCategorias");
     const botoes = document.querySelectorAll(".nav-item");
 
     telaAtual = nomeTela;
@@ -2559,6 +2939,7 @@ function mostrarTela(nomeTela) {
     const produtosAtiva = nomeTela === "produtos";
     const cadastroAtivo = nomeTela === "cadastro";
     const comprasAtiva = nomeTela === "compras";
+    const categoriasAtiva = nomeTela === "categorias";
 
     if (telaLista) {
         telaLista.classList.toggle("ativa", listaAtiva);
@@ -2576,13 +2957,18 @@ function mostrarTela(nomeTela) {
         telaCompras.classList.toggle("ativa", comprasAtiva);
     }
 
+    if (telaCategorias) {
+        telaCategorias.classList.toggle("ativa", categoriasAtiva);
+    }
+
     botoes.forEach(botao => {
         const texto = botao.textContent || "";
         const ativa =
             (nomeTela === "lista" && texto.includes("Lista")) ||
             (nomeTela === "produtos" && texto.includes("Produtos")) ||
             (nomeTela === "cadastro" && texto.includes("Novo")) ||
-            (nomeTela === "compras" && texto.includes("Compras"));
+            (nomeTela === "compras" && texto.includes("Compras")) ||
+            (nomeTela === "categorias" && texto.includes("Categorias"));
 
         botao.classList.toggle("active", ativa);
     });
@@ -2593,6 +2979,10 @@ function mostrarTela(nomeTela) {
 
     if (comprasAtiva) {
         mostrarCompras();
+    }
+
+    if (categoriasAtiva) {
+        mostrarCategorias();
     }
 
 }
@@ -2630,6 +3020,7 @@ function iniciarAplicativo() {
 
     mostrarProdutos();
     mostrarCompras();
+    mostrarCategorias();
 
     mostrarTela("lista");
 

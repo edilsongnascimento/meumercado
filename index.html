@@ -340,6 +340,43 @@
 
         </section>
 
+        <section id="telaCategorias" class="tela categorias-screen">
+
+            <section class="lista-area">
+
+                <div class="titulo-lista">
+                    <h2>Categorias</h2>
+                </div>
+
+                <div class="categoria-form">
+                    <input
+                        type="text"
+                        id="nomeCategoria"
+                        maxlength="40"
+                        placeholder="Nome da categoria"
+                        aria-label="Nome da categoria">
+                    <input
+                        type="text"
+                        id="emojiCategoria"
+                        maxlength="4"
+                        placeholder="📦"
+                        aria-label="Emoji da categoria">
+                    <button
+                        type="button"
+                        class="btn-primario"
+                        onclick="salvarCategoria()">
+                        Salvar categoria
+                    </button>
+                </div>
+
+                <div id="listaCategorias">
+                    Nenhuma categoria cadastrada.
+                </div>
+
+            </section>
+
+        </section>
+
     </main>
 
     <nav class="rodape-navegacao" aria-label="Navegação principal">
@@ -358,6 +395,10 @@
 
         <button class="nav-item" type="button" onclick="mostrarTela('compras')">
             🧾 Compras
+        </button>
+
+        <button class="nav-item" type="button" onclick="mostrarTela('categorias')">
+            🏷️ Categorias
         </button>
 
     </nav>

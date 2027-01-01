@@ -236,7 +236,7 @@ select {
 
     display: grid;
 
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
 
     gap: 6px;
 
@@ -1376,6 +1376,112 @@ select {
     font-weight: 700;
 
     cursor: pointer;
+
+}
+
+
+.categoria-form {
+
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        64px
+        auto;
+
+    gap: 8px;
+
+    margin-bottom: 14px;
+
+}
+
+
+.categoria-form input,
+.categoria-form button {
+
+    min-height: 44px;
+
+    border-radius: 10px;
+
+    padding: 10px 12px;
+
+}
+
+
+.categoria-form input {
+
+    border: 1px solid #d1d5db;
+
+}
+
+
+.categoria-linha {
+
+    display: grid;
+
+    grid-template-columns:
+        32px
+        minmax(0, 1fr)
+        auto
+        auto;
+
+    gap: 8px;
+
+    align-items: center;
+
+    padding: 10px 8px;
+
+    border-bottom: 1px solid #e5e7eb;
+
+}
+
+
+.categoria-linha strong {
+
+    overflow-wrap: anywhere;
+
+}
+
+
+.categoria-linha button {
+
+    border: 1px solid #d1d5db;
+
+    border-radius: 8px;
+
+    background: white;
+
+    padding: 7px 9px;
+
+    cursor: pointer;
+
+}
+
+
+.categoria-linha .btn-excluir-categoria {
+
+    color: #b91c1c;
+
+    border-color: #fecaca;
+
+}
+
+
+@media (max-width: 480px) {
+
+    .categoria-form {
+
+        grid-template-columns:
+            minmax(0, 1fr)
+            64px;
+
+    }
+
+    .categoria-form button {
+
+        grid-column: 1 / -1;
+
+    }
 
 }
 

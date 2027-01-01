@@ -18,11 +18,15 @@ O botão de câmera usa a API `BarcodeDetector` do navegador e requer permissão
 
 Os dados ficam no `localStorage` do navegador e não são enviados para o GitHub. Eles ficam vinculados ao navegador e ao domínio usados no aplicativo; limpar os dados do navegador pode removê-los.
 
+## Categorias
+
+A tela **Categorias** permite criar, editar, renomear, alterar o emoji e excluir categorias. Ao renomear ou excluir uma categoria usada por produtos, os produtos são migrados automaticamente para a nova categoria ou para **Outros**. A categoria **Outros** é protegida para manter o funcionamento dos cadastros e das importações.
+
 ## Importação de cupom público
 
 Use **Importar cupom público** e selecione o arquivo MHT/HTML salvo pela consulta pública da NFC-e no portal da SEFAZ. A importação é processada localmente no navegador e cadastra ou atualiza nome, unidade e preço dos itens, além de registrar mercado, data, quantidade e total no histórico de compras.
 
-Para NFC-e de Santa Catarina, o HTML público contém a descrição, código interno do item, quantidade, unidade, preço unitário e total. Esse código interno não é tratado como código de barras/GTIN. Arquivos XML que exigem certificado não são necessários neste fluxo.
+Para NFC-e de Santa Catarina, o HTML público contém a descrição, código interno do item, quantidade, unidade, preço unitário e total. Esse código interno não é tratado como código de barras/GTIN e é exibido separadamente no cadastro. O HTML público analisado não contém o GTIN/EAN; por isso, o código de barras não pode ser preenchido automaticamente a partir desse documento. Arquivos XML que exigem certificado não são necessários neste fluxo.
 
 O arquivo é processado apenas no navegador e não é enviado ao GitHub ou a terceiros.
 
