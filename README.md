@@ -18,10 +18,12 @@ O botão de câmera usa a API `BarcodeDetector` do navegador e requer permissão
 
 Os dados ficam no `localStorage` do navegador e não são enviados para o GitHub. Eles ficam vinculados ao navegador e ao domínio usados no aplicativo; limpar os dados do navegador pode removê-los.
 
-## Importação da NFC-e
+## Importação de cupom público
 
-Use **Importar NFC-e** e selecione o arquivo XML obtido no portal da SEFAZ. A importação é processada localmente no navegador e cadastra ou atualiza o nome, código de barras, unidade e preço dos itens, além de registrar o mercado, data, quantidade e total no histórico de compras.
+Use **Importar cupom público** e selecione o arquivo MHT/HTML salvo pela consulta pública da NFC-e no portal da SEFAZ. A importação é processada localmente no navegador e cadastra ou atualiza nome, unidade e preço dos itens, além de registrar mercado, data, quantidade e total no histórico de compras.
 
-O XML deve ser o documento da NFC-e e não o QR Code, DANFE em PDF ou uma captura de tela. A importação não envia o XML para o GitHub ou para terceiros.
+Para NFC-e de Santa Catarina, o HTML público contém a descrição, código interno do item, quantidade, unidade, preço unitário e total. Esse código interno não é tratado como código de barras/GTIN. Arquivos XML que exigem certificado não são necessários neste fluxo.
+
+O arquivo é processado apenas no navegador e não é enviado ao GitHub ou a terceiros.
 
 O workflow publica os arquivos estáticos no GitHub Pages a cada atualização da branch `main`. Na primeira publicação, habilite **Settings > Pages > GitHub Actions**.

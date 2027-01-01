@@ -288,6 +288,9 @@ function carregarDados() {
                 codigoBarras:
                     produto.codigoBarras || "",
 
+                codigoFiscal:
+                    produto.codigoFiscal || "",
+
                 ultimoPreco:
                     Number(
                         produto.ultimoPreco !== undefined
@@ -408,6 +411,264 @@ function textoXml(elemento, nome) {
     return filho
         ? (filho.textContent || "").trim()
         : "";
+
+}
+
+
+function numeroPtBr(valor) {
+
+    const numero =
+        Number(
+            String(valor || "")
+                .replace(/\s/g, "")
+                .replace(/\./g, "")
+                .replace(",", ".")
+        );
+
+    return Number.isFinite(numero)
+        ? numero
+        : 0;
+
+}
+
+
+function textoElemento(elemento, seletor) {
+
+    const alvo =
+        elemento
+            ? elemento.querySelector(seletor)
+            : null;
+
+    return alvo
+        ? (alvo.textContent || "").trim()
+        : "";
+
+}
+
+
+function extrairHtmlDaMht(conteudo) {
+
+    const inicio =
+        conteudo.search(/<!doctype html/i);
+
+    if (inicio >= 0) {
+        const limite =
+            conteudo.search(
+                /------MultipartBoundary--/i
+            );
+
+        return limite > inicio
+            ? conteudo.slice(inicio, limite)
+            : conteudo.slice(inicio);
+    }
+
+    return conteudo;
+
+}
+
+
+function importarNFePublica(conteudo) {
+
+    const documento =
+        new DOMParser().parseFromString(
+            extrairHtmlDaMht(conteudo),
+            "text/html"
+        );
+
+    const linhas =
+        Array.from(
+            documento.querySelectorAll(
+                "#tabResult tbody tr, #tabResult tr"
+            )
+        );
+
+    if (linhas.length === 0) {
+        throw new Error(
+            "Nenhum item de produto foi encontrado no documento público."
+        );
+    }
+
+    const mercado =
+        textoElemento(
+            documento,
+            "#u20"
+        ) || "Mercado não informado";
+
+    const dataCompleta =
+        textoElemento(
+            documento,
+            "#Body_lblDataHora"
+        );
+
+    const data =
+        dataCompleta
+            ? dataCompleta.split(" ")[0]
+            : "";
+
+    let produtosImportados =
+        0;
+
+    let comprasImportadas =
+        0;
+
+    linhas.forEach(linha => {
+
+        const nome =
+            textoElemento(
+                linha,
+                ".txtTit"
+            );
+
+        if (!nome) {
+            return;
+        }
+
+        const codigoFiscal =
+            textoElemento(
+                linha,
+                ".RCod"
+            )
+                .replace(/[^0-9]/g, "");
+
+        const quantidadeTexto =
+            textoElemento(
+                linha,
+                ".Rqtd"
+            )
+                .replace(/Qtde\.?:/i, "")
+                .trim();
+
+        const unidade =
+            (
+                textoElemento(
+                    linha,
+                    ".RUN"
+                )
+                    .replace(/UN\s*:?/i, "")
+                    .trim() ||
+                "UN"
+            )
+                .toUpperCase()
+                .slice(0, 10);
+
+        const precoTexto =
+            textoElemento(
+                linha,
+                ".RvlUnit"
+            )
+                .replace(/Vl\.\s*Unit\.?:/i, "")
+                .trim();
+
+        const totalTexto =
+            textoElemento(
+                linha,
+                ".valor"
+            );
+
+        const quantidade =
+            numeroPtBr(
+                quantidadeTexto
+            );
+
+        const precoUnitario =
+            numeroPtBr(
+                precoTexto
+            );
+
+        const total =
+            numeroPtBr(
+                totalTexto
+            );
+
+        let produto =
+            produtos.find(itemProduto =>
+                codigoFiscal &&
+                itemProduto.codigoFiscal === codigoFiscal
+            );
+
+        if (!produto) {
+            produto =
+                produtos.find(itemProduto =>
+                    itemProduto.nome
+                        .toLocaleLowerCase("pt-BR") ===
+                    nome.toLocaleLowerCase("pt-BR")
+                );
+        }
+
+        if (produto) {
+            produto.ultimoPreco =
+                Number(produto.precoAtual || 0);
+            produto.precoAtual =
+                precoUnitario;
+            produto.unidade =
+                unidade;
+            produto.mercado =
+                mercado;
+
+            if (
+                codigoFiscal &&
+                !produto.codigoFiscal
+            ) {
+                produto.codigoFiscal =
+                    codigoFiscal;
+            }
+        } else {
+            produto = {
+                id:
+                    typeof crypto !== "undefined" &&
+                    typeof crypto.randomUUID === "function"
+                        ? crypto.randomUUID()
+                        : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                nome,
+                categoria: "Outros",
+                codigoBarras: "",
+                codigoFiscal,
+                ultimoPreco: precoUnitario,
+                precoAtual: precoUnitario,
+                comprado: false,
+                unidade,
+                mercado
+            };
+
+            produtos.push(produto);
+        }
+
+        compras.push({
+            id:
+                typeof crypto !== "undefined" &&
+                typeof crypto.randomUUID === "function"
+                    ? crypto.randomUUID()
+                    : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            produtoId: produto.id,
+            nome,
+            codigoBarras: "",
+            codigoFiscal,
+            mercado,
+            data,
+            quantidade,
+            unidade,
+            precoUnitario,
+            total
+        });
+
+        produtosImportados++;
+        comprasImportadas++;
+
+    });
+
+    if (comprasImportadas === 0) {
+        throw new Error(
+            "Nenhum item de produto foi encontrado no documento público."
+        );
+    }
+
+    salvarDados();
+    mostrarProdutos();
+    mostrarCompras();
+
+    mostrarMensagem(
+        `${produtosImportados} produto(s) e ${comprasImportadas} compra(s) importados.`
+    );
 
 }
 
@@ -693,7 +954,7 @@ async function processarArquivoNFe(arquivo) {
         const conteudo =
             await arquivo.text();
 
-        importarNFe(conteudo);
+        importarNFePublica(conteudo);
     } catch (erro) {
         console.error(
             "Erro ao importar NFC-e:",
