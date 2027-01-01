@@ -648,7 +648,7 @@ function mostrarCategorias() {
         linha.appendChild(ordem);
         linha.appendChild(editar);
         linha.appendChild(excluir);
-            container.appendChild(linha);
+        container.appendChild(linha);
     });
 
 }

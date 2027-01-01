@@ -1477,6 +1477,27 @@ select {
 }
 
 
+.categoria-linha .categoria-ordem {
+
+    display: inline-block;
+
+    min-width: 70px;
+
+    text-align: center;
+
+    background: #f3f4f6;
+
+    color: #374151;
+
+    border-radius: 8px;
+
+    padding: 5px 8px;
+
+    font-weight: 700;
+
+}
+
+
 .categoria-ordem {
 
     color: #6b7280;
