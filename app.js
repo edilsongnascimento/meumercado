@@ -951,8 +951,69 @@ async function processarArquivoNFe(arquivo) {
     }
 
     try {
-        const conteudo =
-            await arquivo.text();
+        const extensao =
+            String(arquivo.name || "")
+                .toLowerCase()
+                .split(".")
+                .pop();
+
+        if (
+            !["mht", "mhtml", "html", "htm"].includes(extensao)
+        ) {
+            throw new Error(
+                "Selecione o arquivo MHT ou HTML salvo pela consulta pública."
+            );
+        }
+
+        mostrarMensagem(
+            `Lendo ${arquivo.name || "cupom público"}...`
+        );
+
+        let conteudo =
+            "";
+
+        if (
+            typeof arquivo.text === "function"
+        ) {
+            conteudo =
+                await arquivo.text();
+        }
+
+        if (!conteudo) {
+            conteudo =
+                await new Promise(
+                    (resolver, rejeitar) => {
+                        const leitor =
+                            new FileReader();
+
+                        leitor.onload =
+                            () => resolver(
+                                String(leitor.result || "")
+                            );
+
+                        leitor.onerror =
+                            () => rejeitar(
+                                new Error(
+                                    "Não foi possível ler o arquivo."
+                                )
+                            );
+
+                        leitor.readAsText(
+                            arquivo,
+                            "UTF-8"
+                        );
+                    }
+                );
+        }
+
+        if (
+            conteudo.length <
+            100
+        ) {
+            throw new Error(
+                "O arquivo selecionado está vazio ou não contém um cupom válido."
+            );
+        }
 
         importarNFePublica(conteudo);
     } catch (erro) {
@@ -962,7 +1023,7 @@ async function processarArquivoNFe(arquivo) {
         );
         mostrarMensagem(
             erro.message ||
-            "Não foi possível importar o XML."
+            "Não foi possível importar o cupom público."
         );
     }
 
